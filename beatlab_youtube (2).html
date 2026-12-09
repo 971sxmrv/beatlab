@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BeatLab — Tempo & Key Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#10141d;--panel:#191f2b;--panel2:#222b39;--border:#344154;--text:#edf2fa;--muted:#aab6c8;--blue:#60a5fa;--gold:#e8b45d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:24px 16px 50px}
+h1{margin:0;font-size:28px;letter-spacing:.06em}.muted,.hint,.audio-note{color:var(--muted)}.hint,.audio-note{font-size:12px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:15px;padding:16px;min-width:0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.track{display:flex;flex-direction:column;gap:13px}.trackhead,.controlhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+label{display:block;color:var(--muted);font-size:12px}input,button{font:inherit;color:var(--text)}input[type=text],input[type=number]{width:100%;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);margin-top:4px}input[type=range]{width:100%;accent-color:var(--blue);margin:10px 0 3px}input[type=file]{width:100%;font-size:12px;margin-top:6px;color:var(--muted)}
+button{border:1px solid var(--border);background:var(--panel2);border-radius:8px;padding:9px 13px;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}button:hover:not(:disabled){border-color:var(--blue)}
+.metric{background:var(--panel2);padding:11px;border-radius:10px;min-width:0}.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric small{display:block;color:var(--muted);font-size:11px}.metric strong{font-size:24px;font-variant-numeric:tabular-nums}
+.wave{width:100%;height:auto;display:block}.audio-buttons{display:flex;gap:8px;flex-wrap:wrap}.audio-buttons button{flex:1;min-width:100px}.audio-status{font-size:12px;color:var(--muted);min-height:18px}.embed{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#090c12}
+.shared{margin-top:15px}.shared svg{width:100%;height:auto}.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+@media(max-width:700px){.grid{grid-template-columns:1fr}main{padding:17px 12px 35px}}
+</style>
+</head>
+<body><main>
+<header style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px"><div><h1>BEATLAB</h1><div class="hint">TEMPO · PERIOD · KEY · TWO-TRACK MIXER</div></div><span class="muted">Two-track comparison studio</span></header>
+
+<section class="panel" style="margin-bottom:15px">
+<b>Compare tracks</b><p class="muted" style="margin:4px 0 12px">Each sinusoid represents a repeating beat pulse—not the audio waveform.</p>
+<div class="metrics"><div class="metric"><small>TRACK A · CURRENT BPM</small><strong id="compareA">120</strong></div><div class="metric"><small>TRACK B · CURRENT BPM</small><strong id="compareB">100</strong></div></div>
+<div class="metric" style="margin-top:9px"><div class="controlhead"><b>Tempo difference</b><strong id="diff">20 BPM</strong></div><span class="hint" id="diffNote">Track A is faster.</span></div>
+</section>
+
+
+<section class="panel" id="audiusSearch" style="margin-bottom:15px">
+ <div class="trackhead"><b>AUDIUS MUSIC SEARCH</b><span class="hint">Search · Select · Mix</span></div>
+ <p class="hint">Search Audius's catalog, then load a track directly into Track A or Track B. Audio is fetched through Audius and processed locally by BeatLab.</p>
+ <label>Audius API key
+  <input id="audiusKey" type="password" autocomplete="off" placeholder="Paste your Audius API key">
+ </label>
+ <div class="hint" style="margin:4px 0 10px">Create a key in <a href="https://api.audius.co/plans" target="_blank" rel="noopener" style="color:#60a5fa">Audius API Plans</a>. Paste the API key here (not your API secret). It is used in this browser session only and is not saved by BeatLab.</div>
+ <div class="audio-buttons">
+  <input id="audiusQuery" type="text" placeholder="Search by song title or artist" style="flex:1;min-width:180px">
+  <button id="audiusSearchButton">Search Audius</button>
+ </div>
+ <div id="audiusStatus" class="audio-status" style="margin-top:8px">Enter a song or artist to search.</div>
+ <div id="audiusResults" style="display:grid;gap:9px;margin-top:10px"></div>
+ <p class="audio-note">Track availability and streaming permissions are determined by Audius. Artist and track attribution links are shown with results.</p>
+</section>
+
+<div class="grid" id="tracks">
+<section class="panel track" data-track="a">
+<div class="trackhead"><b>TRACK A</b><span class="muted">01</span></div>
+<label>Song title<input data-field="title" value="Song A"></label>
+<div class="grid"><label>Original BPM<input data-field="base" type="number" min="20" max="300" value="120"></label><label>Original key<input data-field="key" value="C" maxlength="3"></label></div>
+<div class="metrics"><div class="metric"><small>CURRENT BPM</small><strong data-out="bpm">120</strong></div><div class="metric"><small>BEAT PERIOD</small><strong data-out="period">0.500</strong><span class="hint">seconds / beat</span></div></div>
+<div class="metric"><div class="controlhead"><b>Horizontal stretch</b><strong data-out="stretch">1.00×</strong></div><input data-field="stretch" type="range" min=".5" max="2" step=".01" value="1"><div class="controlhead hint"><span>0.5× · Faster</span><span>2× · Slower</span></div></div>
+<div class="metric"><div class="controlhead"><b>Key transposition</b><strong data-out="transpose">+0 semitones</strong></div><input data-field="transpose" type="range" min="-12" max="12" step="1" value="0"><div class="controlhead hint"><span>Down one octave</span><span>Up one octave</span></div><div data-out="key" style="text-align:center;font-weight:700;font-size:20px;margin-top:8px">C</div></div>
+<div><b>Beat sinusoid</b><svg class="wave" viewBox="0 0 340 130"><g stroke="#344154"><path d="M10 15V110 M90 15V110 M170 15V110 M250 15V110 M330 15V110 M10 62H330"/></g><path data-out="wave" fill="none" stroke="#60a5fa" stroke-width="2.5"/><text x="12" y="125" font-size="9" fill="#aab6c8">TIME →</text></svg></div>
+<div class="metric"><b>Mix this track's audio</b><label style="margin-top:8px">Choose an audio file<input data-field="audio" type="file" accept="audio/*"></label><div class="audio-buttons"><button data-action="play" disabled>Play</button><button data-action="stop" disabled>Stop</button></div><label>Track volume <span data-out="volumeLabel">80%</span><input data-field="volume" type="range" min="0" max="1" step=".01" value=".8"></label><div class="audio-status" data-out="audioStatus">Choose an audio file to enable mixing.</div><p class="audio-note">Tempo and key controls affect uploaded audio. Use audio files you have permission to use.</p></div>
+<div class="metric"><b>YouTube preview (not mixable)</b><label style="margin-top:8px">Paste a YouTube video URL<input data-field="url" type="text" placeholder="https://www.youtube.com/watch?v=…"></label><button data-action="embed" style="margin-top:9px;width:100%">Load YouTube preview</button><div data-out="player" style="margin-top:10px"></div></div>
+</section>
+
+<section class="panel track" data-track="b">
+<div class="trackhead"><b>TRACK B</b><span class="muted">02</span></div>
+<label>Song title<input data-field="title" value="Song B"></label>
+<div class="grid"><label>Original BPM<input data-field="base" type="number" min="20" max="300" value="100"></label><label>Original key<input data-field="key" value="A" maxlength="3"></label></div>
+<div class="metrics"><div class="metric"><small>CURRENT BPM</small><strong data-out="bpm">100</strong></div><div class="metric"><small>BEAT PERIOD</small><strong data-out="period">0.600</strong><span class="hint">seconds / beat</span></div></div>
+<div class="metric"><div class="controlhead"><b>Horizontal stretch</b><strong data-out="stretch">1.00×</strong></div><input data-field="stretch" type="range" min=".5" max="2" step=".01" value="1"><div class="controlhead hint"><span>0.5× · Faster</span><span>2× · Slower</span></div></div>
+<div class="metric"><div class="controlhead"><b>Key transposition</b><strong data-out="transpose">+0 semitones</strong></div><input data-field="transpose" type="range" min="-12" max="12" step="1" value="0"><div class="controlhead hint"><span>Down one octave</span><span>Up one octave</span></div><div data-out="key" style="text-align:center;font-weight:700;font-size:20px;margin-top:8px">A</div></div>
+<div><b>Beat sinusoid</b><svg class="wave" viewBox="0 0 340 130"><g stroke="#344154"><path d="M10 15V110 M90 15V110 M170 15V110 M250 15V110 M330 15V110 M10 62H330"/></g><path data-out="wave" fill="none" stroke="#e8b45d" stroke-width="2.5"/><text x="12" y="125" font-size="9" fill="#aab6c8">TIME →</text></svg></div>
+<div class="metric"><b>Mix this track's audio</b><label style="margin-top:8px">Choose an audio file<input data-field="audio" type="file" accept="audio/*"></label><div class="audio-buttons"><button data-action="play" disabled>Play</button><button data-action="stop" disabled>Stop</button></div><label>Track volume <span data-out="volumeLabel">80%</span><input data-field="volume" type="range" min="0" max="1" step=".01" value=".8"></label><div class="audio-status" data-out="audioStatus">Choose an audio file to enable mixing.</div><p class="audio-note">Tempo and key controls affect uploaded audio. Use audio files you have permission to use.</p></div>
+<div class="metric"><b>YouTube preview (not mixable)</b><label style="margin-top:8px">Paste a YouTube video URL<input data-field="url" type="text" placeholder="https://www.youtube.com/watch?v=…"></label><button data-action="embed" style="margin-top:9px;width:100%">Load YouTube preview</button><div data-out="player" style="margin-top:10px"></div></div>
+</section>
+</div>
+
+<section class="panel" style="margin-top:15px">
+<b>Two-track mixer</b><p class="hint">Play both uploaded tracks and blend them with the crossfader.</p>
+<div class="controlhead"><span>Track A</span><b>Crossfader</b><span>Track B</span></div><input id="crossfader" type="range" min="0" max="1" step=".01" value=".5"><div class="controlhead hint"><span>A only</span><span>Equal blend</span><span>B only</span></div>
+<div class="audio-buttons" style="margin-top:10px"><button id="playBoth">Play both tracks</button><button id="stopBoth">Stop both tracks</button></div><div class="audio-status" id="mixerStatus">Upload audio to either or both tracks. An internet connection is needed to load the pitch engine.</div>
+</section>
+
+<section class="panel shared">
+<b>Shared beat comparison</b><p class="hint">Both tracks share the same four-second time axis. More cycles mean a faster beat.</p>
+<svg viewBox="0 0 680 190"><path d="M20 45H660 M20 95H660 M20 145H660" stroke="#344154" fill="none"/><path id="combinedA" fill="none" stroke="#60a5fa" stroke-width="2.5"/><path id="combinedB" fill="none" stroke="#e8b45d" stroke-width="2.5"/><text x="22" y="15" fill="#60a5fa" font-size="12">TRACK A</text><text x="110" y="15" fill="#e8b45d" font-size="12">TRACK B</text><text x="22" y="181" fill="#aab6c8" font-size="10">0 seconds</text><text x="610" y="181" fill="#aab6c8" font-size="10">4 seconds</text></svg>
+<div class="metrics"><div class="metric"><small>A PERIOD</small><strong id="sharedA">0.500s</strong></div><div class="metric"><small>B PERIOD</small><strong id="sharedB">0.600s</strong></div></div><button id="reset" style="width:100%;margin-top:12px">Reset both tracks</button>
+</section>
+
+<section class="panel" style="margin-top:15px"><b>How it works</b><p class="muted">Period = 60 / BPM. Horizontal stretch multiplies beat period, so BPM = original BPM / stretch.</p><p class="audio-note">Uploaded audio is processed in your browser. Playback rate changes tempo; pitch compensation keeps the key independent, and the pitch shifter applies semitone transposition. YouTube embeds are preview-only: YouTube does not expose the audio stream for this kind of processing. The sinusoid is a beat-pulse visualization, not the audio waveform.</p></section>
+<footer class="hint" style="text-align:center;margin-top:18px">BeatLab · Audius catalog integration · Track attribution links open on Audius</footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/tone@15.1.22/build/Tone.js"></script>
+<script>
+(()=>{
+const notes=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const sections=[...document.querySelectorAll('[data-track]')];
+const states=sections.map((el,i)=>({el,base:i?100:120,stretch:1,transpose:0,key:i?9:0,player:null,pitch:null,gain:null,url:null,loaded:false,volume:.8}));
+const field=(s,n)=>s.el.querySelector(`[data-field="${n}"]`);
+const out=(s,n)=>s.el.querySelector(`[data-out="${n}"]`);
+const period=s=>60/s.base*s.stretch;
+const bpm=s=>s.base/s.stretch;
+const mixerStatus=document.getElementById('mixerStatus');
+function setStatus(s,t){out(s,'audioStatus').textContent=t;}
+function crossGains(){const x=+document.getElementById('crossfader').value;return [Math.cos(x*Math.PI/2),Math.sin(x*Math.PI/2)];}
+function applyAudio(s){
+ if(!s.player||!s.pitch)return;
+ const rate=1/s.stretch;
+ s.player.playbackRate=rate;
+ // Playback-rate changes also shift pitch; counteract that shift before applying the requested key change.
+ s.pitch.pitch=s.transpose-12*Math.log2(rate);
+ const g=crossGains()[states.indexOf(s)];
+ s.gain.gain.value=s.volume*g;
+}
+async function play(s){
+ if(!s.loaded){setStatus(s,'Choose an audio file first.');return;}
+ try{await Tone.start();if(s.player.state==='started')s.player.stop();s.player.start();setStatus(s,'Playing · tempo and key processing active.');}
+ catch(e){setStatus(s,'Playback failed: '+e.message);}
+}
+function stop(s){if(s.player&&s.player.state==='started')s.player.stop();if(s.loaded)setStatus(s,'Stopped.');}
+function loadFile(s,file){
+ if(!file)return;
+ if(!file.type.startsWith('audio/') && !(file instanceof Blob)){setStatus(s,'Choose a supported audio file.');return;}
+ if(!window.Tone){setStatus(s,'Audio engine did not load. Refresh with an internet connection.');return;}
+ if(s.player){s.player.dispose();s.pitch.dispose();s.gain.dispose();}
+ if(s.url)URL.revokeObjectURL(s.url);
+ s.url=URL.createObjectURL(file);s.loaded=false;setStatus(s,'Loading '+file.name+'…');
+ const idx=states.indexOf(s),cg=crossGains();
+ s.pitch=new Tone.PitchShift({pitch:0,windowSize:.1,delayTime:.1,feedback:0});
+ s.gain=new Tone.Gain(s.volume*cg[idx]).toDestination();
+ s.pitch.connect(s.gain);
+ s.player=new Tone.Player({url:s.url,loop:false,onload:()=>{
+  s.loaded=true;applyAudio(s);s.el.querySelector('[data-action="play"]').disabled=false;s.el.querySelector('[data-action="stop"]').disabled=false;
+  setStatus(s,'Ready: '+file.name);mixerStatus.textContent='Audio loaded. Play one or both tracks and adjust the crossfader.';
+ },onerror:e=>setStatus(s,'Could not decode this audio file: '+(e?.message||'unsupported format'))});
+ s.player.connect(s.pitch);
+}
+function wave(x0,cy,w,h,seconds,p){let d='';for(let i=0;i<=400;i++){let x=i/400*w,t=i/400*seconds,y=cy-Math.sin(2*Math.PI*t/p)*h;d+=(i?'L':'M')+(x0+x).toFixed(2)+','+y.toFixed(2);}return d;}
+function render(s){
+ const p=period(s),k=(s.key+s.transpose+120)%12;
+ out(s,'bpm').textContent=bpm(s).toFixed(1);out(s,'period').textContent=p.toFixed(3);
+ out(s,'stretch').textContent=s.stretch.toFixed(2)+'×';
+ out(s,'transpose').textContent=(s.transpose>0?'+':'')+s.transpose+' semitones';
+ out(s,'key').textContent=notes[k];
+ out(s,'wave').setAttribute('d',wave(10,62,320,38,4,p));
+ applyAudio(s);
+}
+function renderAll(){
+ states.forEach(render);const [a,b]=states;
+ document.getElementById('compareA').textContent=bpm(a).toFixed(1);document.getElementById('compareB').textContent=bpm(b).toFixed(1);
+ document.getElementById('diff').textContent=Math.abs(bpm(a)-bpm(b)).toFixed(1)+' BPM';
+ document.getElementById('diffNote').textContent=bpm(a)>bpm(b)?'Track A is faster.':bpm(a)<bpm(b)?'Track B is faster.':'Both tracks have the same tempo.';
+ document.getElementById('sharedA').textContent=period(a).toFixed(3)+'s';document.getElementById('sharedB').textContent=period(b).toFixed(3)+'s';
+ document.getElementById('combinedA').setAttribute('d',wave(20,45,640,27,4,period(a)));
+ document.getElementById('combinedB').setAttribute('d',wave(20,145,640,27,4,period(b)));
+}
+
+const audiusKey=document.getElementById('audiusKey');
+const audiusQuery=document.getElementById('audiusQuery');
+const audiusStatus=document.getElementById('audiusStatus');
+const audiusResults=document.getElementById('audiusResults');
+const audiusApi='https://api.audius.co/v1';
+function audiusHeaders(){
+ const key=audiusKey.value.trim();
+ return key?{'x-api-key':key}:{};
+}
+async function audiusGet(path){
+ const response=await fetch(audiusApi+path,{headers:audiusHeaders()});
+ if(!response.ok)throw new Error(response.status===401||response.status===403?'Audius requires a valid API key. Add one above and search again.':`Audius request failed (${response.status}).`);
+ return response.json();
+}
+function safeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function artworkFor(track){
+ const art=track.artwork||{};
+ return art['150x150']||art['480x480']||art['1000x1000']||'';
+}
+function renderAudiusResults(tracks){
+ audiusResults.replaceChildren();
+ if(!tracks.length){audiusStatus.textContent='No tracks found. Try another title or artist.';return;}
+ audiusStatus.textContent=`Found ${tracks.length} tracks. Choose which BeatLab deck should load each one.`;
+ tracks.forEach(track=>{
+  const artist=track.user?.name||track.artist_name||'Unknown artist';
+  const card=document.createElement('div');
+  card.className='metric';
+  card.style.display='grid';card.style.gridTemplateColumns='56px minmax(0,1fr)';card.style.gap='10px';card.style.alignItems='center';
+  const art=artworkFor(track);
+  const img=document.createElement('img');img.width=56;img.height=56;img.alt='';img.style.cssText='width:56px;height:56px;object-fit:cover;border-radius:7px;background:#10141d';
+  if(art)img.src=art;
+  const info=document.createElement('div');info.style.minWidth='0';
+  const title=document.createElement('div');title.style.fontWeight='700';title.textContent=track.title||'Untitled';
+  const by=document.createElement('div');by.className='hint';by.textContent=artist;
+  const actions=document.createElement('div');actions.className='audio-buttons';actions.style.marginTop='7px';
+  const a=document.createElement('button');a.textContent='Load to Track A';
+  const b=document.createElement('button');b.textContent='Load to Track B';
+  a.addEventListener('click',()=>loadAudiusTrack(track,states[0]));
+  b.addEventListener('click',()=>loadAudiusTrack(track,states[1]));
+  actions.append(a,b);
+  info.append(title,by);
+  if(track.permalink){
+   const link=document.createElement('a');link.href='https://audius.co'+track.permalink;link.target='_blank';link.rel='noopener';link.textContent='Open on Audius';link.style.cssText='font-size:11px;color:#60a5fa';
+   info.append(link);
+  }
+  info.append(actions);card.append(img,info);audiusResults.append(card);
+ });
+}
+async function searchAudius(){
+ const q=audiusQuery.value.trim();
+ if(!audiusKey.value.trim()){audiusStatus.textContent='Add your Audius API key above before searching.';return;}
+ if(!q){audiusStatus.textContent='Enter a song title or artist first.';return;}
+ audiusStatus.textContent='Searching Audius…';audiusResults.replaceChildren();
+ try{
+  const data=await audiusGet('/tracks/search?query='+encodeURIComponent(q)+'&limit=12');
+  renderAudiusResults(Array.isArray(data.data)?data.data:[]);
+ }catch(e){audiusStatus.textContent=e.message+' Check the key and try again.';}
+}
+async function loadAudiusTrack(track,s){
+ setStatus(s,'Requesting track stream from Audius…');
+ try{
+  const key=audiusKey.value.trim();
+  if(!key)throw new Error('Add your Audius API key above before loading a track.');
+  const url=audiusApi+'/tracks/'+encodeURIComponent(track.id)+'/stream';
+  const response=await fetch(url,{headers:key?{'x-api-key':key}:{} ,redirect:'follow'});
+  if(!response.ok)throw new Error(response.status===401||response.status===403?'Audius did not authorize this stream. Check your API key or track access.':`Stream request failed (${response.status}).`);
+  const blob=await response.blob();
+  if(!blob.size)throw new Error('Audius returned an empty audio stream.');
+  const artist=track.user?.name||track.artist_name||'Audius';
+  const ext=(blob.type.split('/')[1]||'mpeg').split(';')[0];
+  const file=new File([blob],(track.title||'Audius track')+'.'+ext,{type:blob.type.startsWith('audio/')?blob.type:'audio/mpeg'});
+  field(s,'title').value=track.title||'Audius track';
+  loadFile(s,file);
+  setStatus(s,'Loaded from Audius: '+(track.title||'Untitled')+' · '+artist);
+ }catch(e){setStatus(s,e.message);}
+}
+document.getElementById('audiusSearchButton').addEventListener('click',searchAudius);
+audiusQuery.addEventListener('keydown',e=>{if(e.key==='Enter')searchAudius();});
+
+states.forEach(s=>{
+ field(s,'base').addEventListener('input',e=>{const n=+e.target.value;if(n>=20&&n<=300){s.base=n;renderAll();}});
+ field(s,'key').addEventListener('change',e=>{let ix=notes.indexOf(e.target.value.trim());if(ix<0)ix=0;s.key=ix;renderAll();});
+ field(s,'stretch').addEventListener('input',e=>{s.stretch=+e.target.value;renderAll();});
+ field(s,'transpose').addEventListener('input',e=>{s.transpose=+e.target.value;renderAll();});
+ field(s,'audio').addEventListener('change',e=>loadFile(s,e.target.files[0]));
+ field(s,'volume').addEventListener('input',e=>{s.volume=+e.target.value;out(s,'volumeLabel').textContent=Math.round(s.volume*100)+'%';applyAudio(s);});
+ s.el.querySelector('[data-action="play"]').addEventListener('click',()=>play(s));
+ s.el.querySelector('[data-action="stop"]').addEventListener('click',()=>stop(s));
+ s.el.querySelector('[data-action="embed"]').addEventListener('click',()=>{
+  const raw=field(s,'url').value.trim();let id='';
+  try{const u=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw);const host=u.hostname.toLowerCase().replace(/^www\./,'');
+   if(host==='youtu.be')id=u.pathname.split('/').filter(Boolean)[0]||'';
+   else if(['youtube.com','m.youtube.com','music.youtube.com'].includes(host))id=u.searchParams.get('v')||u.pathname.match(/\/(?:embed|shorts|live|v)\/([^/?]+)/)?.[1]||'';
+  }catch(e){}
+  if(!/^[A-Za-z0-9_-]{11}$/.test(id)){alert('Paste a valid YouTube video or Shorts URL.');return;}
+  const f=document.createElement('iframe');f.className='embed';f.title='YouTube video preview';f.loading='lazy';f.referrerPolicy='strict-origin-when-cross-origin';f.allow='accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture;web-share';f.allowFullscreen=true;f.src='https://www.youtube.com/embed/'+encodeURIComponent(id)+'?playsinline=1&rel=0';out(s,'player').replaceChildren(f);
+ });
+});
+document.getElementById('crossfader').addEventListener('input',()=>states.forEach(applyAudio));
+document.getElementById('playBoth').addEventListener('click',()=>Promise.all(states.map(play)));
+document.getElementById('stopBoth').addEventListener('click',()=>states.forEach(stop));
+document.getElementById('reset').addEventListener('click',()=>{
+ states.forEach((s,i)=>{s.base=i?100:120;s.stretch=1;s.transpose=0;s.key=i?9:0;field(s,'base').value=s.base;field(s,'stretch').value=1;field(s,'transpose').value=0;field(s,'key').value=notes[s.key];});
+ document.getElementById('crossfader').value=.5;states.forEach(applyAudio);renderAll();
+});
+renderAll();
+})();
+</script></body></html>
