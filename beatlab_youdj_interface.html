@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BeatLab DJ Mixer</title>
+<style>
+:root{--bg:#090b10;--panel:#17191f;--panel2:#262930;--line:#444750;--txt:#f3f3f5;--muted:#a8a9af;--orange:#ff8618;--red:#f32655;--green:#20ed36}
+*{box-sizing:border-box}
+body{margin:0;background:#08090d;color:var(--txt);font:15px/1.35 Arial,Helvetica,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid #555861;background:linear-gradient(#565960,#292b31);border-radius:4px;padding:9px 13px}
+button:hover{filter:brightness(1.2)}
+.topbar{height:48px;background:#050505;display:flex;align-items:center;gap:22px;padding:0 12px;border-bottom:1px solid #333;white-space:nowrap}
+.brand{font-size:30px;font-weight:900;letter-spacing:-2px}.brand span{color:var(--orange)}
+.tagline{font-size:20px;color:#aaa}.top-actions{margin-left:auto;display:flex;align-items:center;gap:20px;color:#ddd}
+.top-actions span{cursor:pointer}.rec{color:#f44}.download{color:var(--green)}
+main{width:100%;max-width:2200px;margin:auto;padding:0 0 35px}
+.wave-top{height:94px;display:grid;grid-template-columns:1fr 1fr;gap:0;background:#111;overflow:hidden;border-bottom:1px solid #333}
+.wave-lane{position:relative;height:94px;padding:8px 10px;overflow:hidden}
+.wave-lane:first-child{border-right:2px solid #777}
+.wave-lane canvas{width:100%;height:78px;display:block}
+.tracknames{display:grid;grid-template-columns:1fr 1fr;background:#111}
+.trackname{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;gap:10px;font-size:19px}
+.trackname:first-child{border-right:2px solid #444}
+.trackname input{width:min(72%,430px);border:0;background:transparent;font-size:19px;color:#fff;min-width:0}
+.trackname small{color:#aaa}
+.mainstage{display:grid;grid-template-columns:minmax(0,1fr) 390px minmax(0,1fr);gap:14px;align-items:stretch;padding:8px 12px 12px;background:radial-gradient(ellipse at 50% 45%,#26212b 0,#101116 54%,#08090d 100%)}
+.deck{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 94px minmax(190px,.95fr);grid-template-rows:40px 1fr 54px;gap:9px;align-items:center}
+.deck-a{--deck:var(--orange)}.deck-b{--deck:var(--red)}
+.deck-head{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;color:var(--deck);font-weight:bold;letter-spacing:1px}
+.deck-head .loadname{font-size:12px;color:#aaa;font-weight:normal}
+.platter{grid-column:1;grid-row:2;width:min(100%,250px);aspect-ratio:1;border-radius:50%;margin:auto;position:relative;border:2px solid #555;background:repeating-radial-gradient(circle at center,#17191c 0 2px,#282a2d 3px 4px,#111316 5px 7px);box-shadow:0 5px 25px #000, inset 0 0 25px #000;display:grid;place-items:center}
+.platter:before{content:"";position:absolute;inset:7%;border:1px solid #444;border-radius:50%}
+.platter:after{content:"";position:absolute;inset:15%;border:1px solid #3d3d42;border-radius:50%}
+.upload-center{z-index:2;width:42%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#e8a16b,#9a3d38 58%,#1a1416 61%);border:3px solid #080808;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;box-shadow:0 0 0 2px #777}
+.upload-center label{font-size:11px;font-weight:bold;color:#fff;cursor:pointer;text-shadow:0 1px 3px #000}
+.upload-center input{display:none}
+.upload-center button{font-size:10px;padding:5px;background:#171717;border-color:#777}
+.deck-b .upload-center{background:radial-gradient(circle,#d9b4ba,#792f4b 58%,#171014 61%)}
+.tonearm{position:absolute;width:8px;height:46%;right:5%;top:1%;border-radius:8px;background:linear-gradient(90deg,#777,#eee,#555);transform:rotate(23deg);transform-origin:top;z-index:1}
+.jogpad{grid-column:3;grid-row:2;aspect-ratio:1;width:100%;max-width:245px;border:1px solid #4a4a50;border-radius:4px;background:linear-gradient(90deg,transparent 49.5%,#555 50%,transparent 50.5%),linear-gradient(transparent 49.5%,#555 50%,transparent 50.5%),#101116;position:relative;margin:auto}
+.jogpad:after{content:"";position:absolute;width:13px;height:13px;background:#bbb;border-radius:50%;left:calc(50% - 6px);top:calc(50% - 6px)}
+.deck-controls{grid-column:1/-1;grid-row:3;display:flex;gap:7px;align-items:center;justify-content:center;flex-wrap:wrap}
+.deck-controls button{min-width:74px}.deck-controls .play{font-size:22px;min-width:90px;padding:7px 18px}
+.deck-bottom{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.center-console{background:rgba(12,12,16,.76);border-left:1px solid #333;border-right:1px solid #333;padding:10px 12px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:10px}
+.bpm-button{border:0;background:transparent;font-size:29px;font-weight:bold;padding:4px 12px;color:#fff}
+.bpm-button small{font-size:18px}
+.auto-label{font-size:11px;color:var(--orange);letter-spacing:1px}
+.knobrow{width:100%;display:flex;justify-content:space-around;gap:12px}
+.knobgroup{text-align:center;color:#aaa;font-size:13px}
+.knob{width:45px;height:45px;border-radius:50%;border:3px solid #444;background:radial-gradient(circle at 40% 30%,#777,#17191d 65%);position:relative;margin:0 auto 4px}
+.knob:after{content:"";position:absolute;width:3px;height:14px;background:#fff;top:2px;left:19px}
+.faders{height:150px;display:flex;gap:30px;align-items:center;justify-content:center}
+.faders input{writing-mode:vertical-lr;direction:rtl;width:28px;height:140px;accent-color:#aaa}
+.cross{width:100%;display:flex;align-items:center;gap:8px}
+.cross input{width:100%;accent-color:#aaa}
+.transport{width:100%;display:flex;justify-content:space-between;gap:8px}
+.transport button{flex:1}
+.file-hidden{display:none}
+.subpanels{padding:15px;display:grid;grid-template-columns:1fr 1fr;gap:14px;background:#0b0d12}
+.panel{background:var(--panel);border:1px solid #353841;border-radius:8px;padding:13px;min-width:0}
+.panel h3{margin:0 0 8px;font-size:14px;letter-spacing:.06em}
+.panel input[type=text],.panel input[type=password],.panel input[type=number]{width:100%;padding:8px;border-radius:5px;border:1px solid #484b54;background:#101217;margin-top:4px}
+.panel input[type=range]{width:100%;accent-color:var(--orange)}
+.panel label{display:block;color:#bbb;font-size:12px;margin:6px 0}
+.panel .hint,.audio-note{color:#999;font-size:11px}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.metric{background:#22252c;border:1px solid #383b43;border-radius:5px;padding:8px;min-width:0}
+.metric small{display:block;color:#aaa;font-size:10px}.metric strong{font-size:20px}
+.audio-buttons{display:flex;gap:7px;flex-wrap:wrap}.audio-buttons button{flex:1;min-width:90px}
+.audio-status{color:#aaa;font-size:12px;min-height:18px}
+.beat-analysis canvas{width:100%;height:auto;background:#101217;border:1px solid #454750;border-radius:5px;margin-top:7px}
+.beat-analysis .metric{padding:7px}
+.embed{width:100%;aspect-ratio:16/9;border:0}
+.shared svg{width:100%;height:auto}
+.modal-backdrop{position:fixed;inset:0;background:#0009;z-index:20;display:none;align-items:center;justify-content:center;padding:16px}
+.modal-backdrop.open{display:flex}
+.bpm-modal{width:min(570px,100%);background:#151518;border:1px solid #424248;box-shadow:0 20px 70px #000;border-radius:4px;overflow:hidden}
+.modal-top{height:70px;background:#09090b;display:flex;align-items:center;justify-content:center;position:relative;font-size:25px}
+.modal-top .close{position:absolute;right:12px;top:8px;border:0;background:transparent;font-size:34px;color:#aaa;padding:0 8px}
+.modal-content{padding:28px 30px 20px;text-align:center}
+.sync-status{font-size:24px;margin-bottom:28px}.sync-status .dot{color:#ff9800}
+.speed-title{font-size:24px;color:var(--orange);margin-bottom:20px}
+.speed-slider{height:50px;background:#303034;display:flex;align-items:center;padding:0 14px;gap:12px}
+.speed-slider input{width:100%;accent-color:#fff}
+.song-bpms{font-size:23px;color:#aaa;margin:52px 0 30px}.song-bpms b:first-child{color:var(--orange)}.song-bpms b:last-child{color:var(--red)}
+.modal-toggles{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #444}
+.modal-toggles button{border:0;border-radius:0;background:#202024;color:var(--green);font-size:23px;padding:17px 5px}
+.modal-toggles button.off{color:#888}
+.hidden{display:none!important}
+@media(max-width:1100px){.mainstage{grid-template-columns:1fr 250px 1fr;gap:5px}.deck{grid-template-columns:1fr 70px 1fr}.platter{width:min(100%,190px)}.tagline{display:none}}
+@media(max-width:760px){.topbar{gap:10px}.top-actions{gap:10px}.mainstage{grid-template-columns:1fr;}.center-console{order:3}.deck-a{order:1}.deck-b{order:2}.platter{width:210px}.subpanels{grid-template-columns:1fr}.tracknames{font-size:14px}.wave-top{height:65px}.wave-lane{height:65px}.wave-lane canvas{height:50px}.deck{grid-template-columns:minmax(0,1fr) 70px minmax(100px,.8fr)}}
+</style>
+</head>
+<body>
+<header class="topbar">
+ <div class="brand">YOU<span>DJ</span></div><div class="tagline">The most fun and easy DJ app</div>
+ <div class="top-actions"><span class="rec">● REC</span><span>▥</span><span>⚙</span><span>⛶</span><span class="download">Download BeatLab</span></div>
+</header>
+<main>
+ <div class="wave-top">
+  <div class="wave-lane"><canvas id="topWaveA" width="1100" height="90"></canvas></div>
+  <div class="wave-lane"><canvas id="topWaveB" width="1100" height="90"></canvas></div>
+ </div>
+ <div class="tracknames">
+  <div class="trackname"><input id="topTitleA" value="Track A — load an audio file" aria-label="Track A title"><small id="timeA">00:00</small></div>
+  <div class="trackname"><input id="topTitleB" value="Track B — load an audio file" aria-label="Track B title"><small id="timeB">00:00</small></div>
+ </div>
+ <div class="mainstage">
+  <section class="deck deck-a track" data-track="a">
+   <div class="deck-head"><span>DECK A</span><span class="loadname" data-out="audioStatus">No track loaded</span></div>
+   <div class="platter"><div class="tonearm"></div><div class="upload-center"><label>＋<br>LOAD TRACK<input data-field="audio" type="file" accept="audio/*"></label></div></div>
+   <div class="jogpad"></div>
+   <div class="deck-controls">
+    <button data-action="stop" disabled>■</button><button data-action="play" class="play" disabled>▶</button>
+    <button data-action="analyze" disabled>Analyze</button>
+   </div>
+   <div class="hidden">
+    <input data-field="title" value="Track A"><input data-field="base" type="number" min="20" max="300" value="120"><input data-field="key" value="C">
+    <input data-field="stretch" type="range" min=".5" max="2" step=".01" value="1">
+    <input data-field="transpose" type="range" min="-12" max="12" value="0">
+    <input data-field="volume" type="range" min="0" max="1" step=".01" value=".8"><span data-out="volumeLabel">80%</span>
+    <input data-field="url" type="text"><div data-out="player"></div>
+    <canvas data-out="waveform" width="900" height="170"></canvas>
+    <span data-out="analysisState">Waiting for audio</span><span data-out="detectedBpm">—</span><span data-out="offset">0.00s</span><span data-out="offsetLabel">0 ms</span>
+    <input data-field="offset" type="range" min="-1000" max="1000" step="5" value="0">
+    <button data-action="applyBpm" disabled></button><button data-action="nudgeBack" disabled></button><button data-action="nudgeForward" disabled></button><button data-action="resetOffset" disabled></button>
+    <span data-out="bpm">120</span><span data-out="period">0.500</span><span data-out="stretch">1.00×</span><span data-out="transpose">+0 semitones</span><span data-out="key">C</span><svg viewBox="0 0 340 130"><path data-out="wave"></path></svg>
+   </div>
+  </section>
+  <section class="center-console">
+   <button class="bpm-button" id="bpmOpen">144 <small>BPM ⌃</small></button>
+   <div class="auto-label">AUTO BPM</div>
+   <div class="knobrow"><div class="knobgroup"><div class="knob"></div>Mid<div class="knob"></div>Bass<div class="knob"></div>Filter</div><div class="knobgroup"><div class="knob"></div>Mid<div class="knob"></div>Bass<div class="knob"></div>Filter</div></div>
+   <div class="faders"><input type="range" min="0" max="1" value=".7" aria-label="Deck A channel fader"><input type="range" min="0" max="1" value=".55" aria-label="Deck B channel fader"></div>
+   <div class="cross"><span>A</span><input id="crossfader" type="range" min="0" max="1" step=".01" value=".5"><span>B</span></div>
+   <div class="transport"><button id="playBoth">▶</button><button id="stopBoth">■</button></div>
+  </section>
+  <section class="deck deck-b track" data-track="b">
+   <div class="deck-head"><span>DECK B</span><span class="loadname" data-out="audioStatus">No track loaded</span></div>
+   <div class="platter"><div class="tonearm"></div><div class="upload-center"><label>＋<br>LOAD TRACK<input data-field="audio" type="file" accept="audio/*"></label></div></div>
+   <div class="jogpad"></div>
+   <div class="deck-controls">
+    <button data-action="stop" disabled>■</button><button data-action="play" class="play" disabled>▶</button>
+    <button data-action="analyze" disabled>Analyze</button>
+   </div>
+   <div class="hidden">
+    <input data-field="title" value="Track B"><input data-field="base" type="number" min="20" max="300" value="100"><input data-field="key" value="A">
+    <input data-field="stretch" type="range" min=".5" max="2" step=".01" value="1">
+    <input data-field="transpose" type="range" min="-12" max="12" value="0">
+    <input data-field="volume" type="range" min="0" max="1" step=".01" value=".8"><span data-out="volumeLabel">80%</span>
+    <input data-field="url" type="text"><div data-out="player"></div>
+    <canvas data-out="waveform" width="900" height="170"></canvas>
+    <span data-out="analysisState">Waiting for audio</span><span data-out="detectedBpm">—</span><span data-out="offset">0.00s</span><span data-out="offsetLabel">0 ms</span>
+    <input data-field="offset" type="range" min="-1000" max="1000" step="5" value="0">
+    <button data-action="applyBpm" disabled></button><button data-action="nudgeBack" disabled></button><button data-action="nudgeForward" disabled></button><button data-action="resetOffset" disabled></button>
+    <span data-out="bpm">100</span><span data-out="period">0.600</span><span data-out="stretch">1.00×</span><span data-out="transpose">+0 semitones</span><span data-out="key">A</span><svg viewBox="0 0 340 130"><path data-out="wave"></path></svg>
+   </div>
+  </section>
+ </div>
+ <div class="subpanels">
+  <section class="panel">
+   <h3>AUDIO LIBRARY · AUDIUS</h3><p class="hint">Search and load available tracks into either deck, or use the upload buttons on the vinyl platters for local audio files.</p>
+   <label>Audius API key<input id="audiusKey" type="password" autocomplete="off" placeholder="Paste your Audius API key"></label>
+   <p class="hint">Create a key at <a href="https://api.audius.co/plans" target="_blank" rel="noopener">Audius API Plans</a>. API key is used for this browser session only.</p>
+   <div class="audio-buttons"><input id="audiusQuery" type="text" placeholder="Search song title or artist"><button id="audiusSearchButton">Search Audius</button></div>
+   <div id="audiusStatus" class="audio-status">Enter a song or artist to search.</div><div id="audiusResults" style="display:grid;gap:8px;margin-top:8px"></div>
+  </section>
+  <section class="panel">
+   <h3>BEATLAB CONTROLS</h3>
+   <div class="metrics"><div class="metric"><small>TRACK A BPM</small><strong id="compareA">120</strong></div><div class="metric"><small>TRACK B BPM</small><strong id="compareB">100</strong></div></div>
+   <div class="audio-buttons" style="margin-top:10px"><button id="syncTempo">Match B tempo to A</button><button id="alignGrids">Align beat grids</button><button id="reset">Reset mixer</button></div>
+   <div id="syncStatus" class="audio-status">Load and analyze both tracks for beat matching.</div>
+   <div class="metrics" style="margin-top:8px"><div class="metric"><small>TEMPO DIFFERENCE</small><strong id="diff">20 BPM</strong><span id="diffNote" class="hint">Track A is faster.</span></div><div class="metric"><small>PERIODS A / B</small><strong><span id="sharedA">0.500s</span> / <span id="sharedB">0.600s</span></strong></div></div>
+   <div class="beat-analysis" style="margin-top:10px"><b>Track A waveform + beat grid</b><canvas data-out="waveform" width="900" height="120"></canvas></div>
+   <div class="beat-analysis" style="margin-top:10px"><b>Track B waveform + beat grid</b><canvas data-out="waveform" width="900" height="120"></canvas></div>
+  </section>
+ </div>
+ <div class="modal-backdrop" id="bpmModal" role="dialog" aria-modal="true" aria-labelledby="bpmTitle">
+  <div class="bpm-modal">
+   <div class="modal-top" id="bpmTitle">👍 Beats In Sync <button class="close" id="bpmClose" aria-label="Close">×</button></div>
+   <div class="modal-content">
+    <div class="sync-status">👍 Beats In Sync <span class="dot">●</span></div>
+    <div class="speed-title">Adjust Speed : <b id="speedReadout">0.0%</b> ⓘ</div>
+    <div class="speed-slider"><span>−</span><input id="speedAdjust" type="range" min="-20" max="20" step=".1" value="0"><span>＋</span></div>
+    <div class="song-bpms">Song BPMs : <b id="songBpmA">120.0</b> <small>BPM</small> | <b id="songBpmB">100.0</b> <small>BPM</small></div>
+   </div>
+   <div class="modal-toggles"><button id="autoBpm" type="button">AutoBPM ON ⓘ</button><button id="autoSync" type="button">AutoSYNC ON ⓘ</button></div>
+  </div>
+ </div>
+ <footer style="text-align:center;color:#777;font-size:11px;padding:18px">BeatLab · Local audio analysis · Audius integration · Audio files stay in this browser</footer>
+</main>
+</body>
+<script src="https://cdn.jsdelivr.net/npm/tone@15.1.22/build/Tone.js"></script>
+<script>
+(()=>{
+const notes=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const sections=[...document.querySelectorAll('[data-track]')];
+const states=sections.map((el,i)=>({el,base:i?100:120,stretch:1,transpose:0,key:i?9:0,player:null,pitch:null,gain:null,url:null,loaded:false,volume:.8,blob:null,decoded:null,detectedBpm:null,beatOffset:0,beatTimes:[]}));
+const field=(s,n)=>s.el.querySelector(`[data-field="${n}"]`);
+const out=(s,n)=>s.el.querySelector(`[data-out="${n}"]`);
+const period=s=>60/s.base*s.stretch;
+const bpm=s=>s.base/s.stretch;
+const mixerStatus=document.getElementById('mixerStatus');
+function setStatus(s,t){out(s,'audioStatus').textContent=t;}
+function crossGains(){const x=+document.getElementById('crossfader').value;return [Math.cos(x*Math.PI/2),Math.sin(x*Math.PI/2)];}
+function applyAudio(s){
+ if(!s.player||!s.pitch)return;
+ const rate=1/s.stretch;
+ s.player.playbackRate=rate;
+ // Playback-rate changes also shift pitch; counteract that shift before applying the requested key change.
+ s.pitch.pitch=s.transpose-12*Math.log2(rate);
+ const g=crossGains()[states.indexOf(s)];
+ s.gain.gain.value=s.volume*g;
+}
+async function play(s){
+ if(!s.loaded){setStatus(s,'Choose an audio file first.');return;}
+ try{await Tone.start();if(s.player.state==='started')s.player.stop();s.player.start();setStatus(s,'Playing · tempo and key processing active.');}
+ catch(e){setStatus(s,'Playback failed: '+e.message);}
+}
+function stop(s){if(s.player&&s.player.state==='started')s.player.stop();if(s.loaded)setStatus(s,'Stopped.');}
+
+function drawWaveform(s){
+ const canvas=out(s,'waveform'); if(!canvas)return;
+ const ctx=canvas.getContext('2d'), w=canvas.width,h=canvas.height;
+ ctx.clearRect(0,0,w,h);ctx.fillStyle='#0d121a';ctx.fillRect(0,0,w,h);
+ if(!s.decoded){ctx.fillStyle='#aab6c8';ctx.font='20px system-ui';ctx.fillText('Load an audio file to view its waveform',20,85);return;}
+ const data=s.decoded.getChannelData(0), samplesPerPixel=Math.max(1,Math.floor(data.length/w));
+ ctx.strokeStyle='#8aa4c8';ctx.lineWidth=1;ctx.beginPath();
+ for(let x=0;x<w;x++){let min=1,max=-1;const start=x*samplesPerPixel,end=Math.min(data.length,start+samplesPerPixel);
+  for(let i=start;i<end;i++){const v=data[i];if(v<min)min=v;if(v>max)max=v;}
+  const y1=(1-max)*h/2,y2=(1-min)*h/2;ctx.moveTo(x,y1);ctx.lineTo(x,y2);
+ }
+ ctx.stroke();
+ if(s.detectedBpm){
+  const duration=s.decoded.duration, beat=60/s.detectedBpm, offset=s.beatOffset;
+  for(let t=offset;t<duration;t+=beat){
+   if(t<0)continue;const x=t/duration*w;if(x<0||x>w)continue;
+   ctx.strokeStyle=(Math.round((t-offset)/beat)%4===0)?'#e8b45d':'rgba(96,165,250,.65)';
+   ctx.lineWidth=(Math.round((t-offset)/beat)%4===0)?2:1;
+   ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();
+  }
+ }
+}
+function setAnalysisStatus(s,msg){out(s,'analysisState').textContent=msg;}
+async function decodeForAnalysis(s,file){
+ const bytes=await file.arrayBuffer();
+ const ctx=new (window.AudioContext||window.webkitAudioContext)();
+ try{s.decoded=await ctx.decodeAudioData(bytes.slice(0));}
+ finally{await ctx.close();}
+ drawWaveform(s);
+}
+function detectTempo(samples,sampleRate){
+ // Downsample to an onset-strength envelope, then use autocorrelation over plausible beat periods.
+ const hop=512, env=[];
+ let prev=0;
+ for(let i=0;i<samples.length;i+=hop){
+  let sum=0;const end=Math.min(samples.length,i+hop);
+  for(let j=i;j<end;j++)sum+=samples[j]*samples[j];
+  const rms=Math.sqrt(sum/Math.max(1,end-i));
+  env.push(Math.max(0,rms-prev));prev=rms;
+ }
+ const mean=env.reduce((a,b)=>a+b,0)/env.length;
+ for(let i=0;i<env.length;i++)env[i]=Math.max(0,env[i]-mean);
+ const envRate=sampleRate/hop,minLag=Math.floor(envRate*60/180),maxLag=Math.ceil(envRate*60/60);
+ let bestLag=0,best=-Infinity;
+ for(let lag=minLag;lag<=maxLag;lag++){
+  let score=0;for(let i=lag;i<env.length;i++)score+=env[i]*env[i-lag];
+  if(score>best){best=score;bestLag=lag;}
+ }
+ if(!bestLag||best<=0)return null;
+ let bpm=60*envRate/bestLag;
+ // Fold common half/double-time ambiguity into a practical DJ tempo range.
+ while(bpm<70)bpm*=2;
+ while(bpm>180)bpm/=2;
+ return Math.round(bpm*10)/10;
+}
+async function analyzeTrack(s){
+ if(!s.decoded){setAnalysisStatus(s,'Load audio first');return;}
+ setAnalysisStatus(s,'Analyzing audio…');
+ await new Promise(r=>setTimeout(r,20));
+ const samples=s.decoded.getChannelData(0);
+ const bpm=detectTempo(samples,s.decoded.sampleRate);
+ if(!bpm){setAnalysisStatus(s,'Could not estimate tempo');return;}
+ s.detectedBpm=bpm;s.beatOffset=0;
+ out(s,'detectedBpm').textContent=bpm.toFixed(1);
+ out(s,'offset').textContent='0.00s';out(s,'offsetLabel').textContent='0 ms';
+ field(s,'offset').value=0;
+ ['applyBpm','nudgeBack','nudgeForward','resetOffset'].forEach(a=>s.el.querySelector(`[data-action="${a}"]`).disabled=false);
+ setAnalysisStatus(s,'Estimate ready · inspect grid alignment');
+ drawWaveform(s);
+}
+function adjustOffset(s,delta){
+ s.beatOffset=Math.max(-1,Math.min(1,s.beatOffset+delta));
+ field(s,'offset').value=Math.round(s.beatOffset*1000);
+ out(s,'offset').textContent=s.beatOffset.toFixed(2)+'s';
+ out(s,'offsetLabel').textContent=Math.round(s.beatOffset*1000)+' ms';
+ drawWaveform(s);
+}
+
+function loadFile(s,file){
+ if(!file)return;
+ if(!file.type.startsWith('audio/') && !(file instanceof Blob)){setStatus(s,'Choose a supported audio file.');return;}
+ if(!window.Tone){setStatus(s,'Audio engine did not load. Refresh with an internet connection.');return;}
+ if(s.player){s.player.dispose();s.pitch.dispose();s.gain.dispose();}
+ if(s.url)URL.revokeObjectURL(s.url);
+ s.url=URL.createObjectURL(file);s.blob=file;s.loaded=false;s.decoded=null;s.detectedBpm=null;s.beatOffset=0;out(s,'detectedBpm').textContent='—';setAnalysisStatus(s,'Decoding audio…');drawWaveform(s);setStatus(s,'Loading '+file.name+'…');
+ const idx=states.indexOf(s),cg=crossGains();
+ s.pitch=new Tone.PitchShift({pitch:0,windowSize:.1,delayTime:.1,feedback:0});
+ s.gain=new Tone.Gain(s.volume*cg[idx]).toDestination();
+ s.pitch.connect(s.gain);
+ s.player=new Tone.Player({url:s.url,loop:false,onload:()=>{
+  s.loaded=true;applyAudio(s);s.el.querySelector('[data-action="play"]').disabled=false;s.el.querySelector('[data-action="stop"]').disabled=false;
+  setStatus(s,'Ready: '+file.name);s.el.querySelector('[data-action="analyze"]').disabled=false;decodeForAnalysis(s,file).then(()=>setAnalysisStatus(s,'Ready to analyze')).catch(e=>setAnalysisStatus(s,'Analysis decode failed: '+e.message));mixerStatus.textContent='Audio loaded. Play one or both tracks and adjust the crossfader.';
+ },onerror:e=>setStatus(s,'Could not decode this audio file: '+(e?.message||'unsupported format'))});
+ s.player.connect(s.pitch);
+}
+function wave(x0,cy,w,h,seconds,p){let d='';for(let i=0;i<=400;i++){let x=i/400*w,t=i/400*seconds,y=cy-Math.sin(2*Math.PI*t/p)*h;d+=(i?'L':'M')+(x0+x).toFixed(2)+','+y.toFixed(2);}return d;}
+function render(s){
+ const p=period(s),k=(s.key+s.transpose+120)%12;
+ out(s,'bpm').textContent=bpm(s).toFixed(1);out(s,'period').textContent=p.toFixed(3);
+ out(s,'stretch').textContent=s.stretch.toFixed(2)+'×';
+ out(s,'transpose').textContent=(s.transpose>0?'+':'')+s.transpose+' semitones';
+ out(s,'key').textContent=notes[k];
+ out(s,'wave').setAttribute('d',wave(10,62,320,38,4,p));
+ applyAudio(s);
+}
+function renderAll(){
+ states.forEach(render);const [a,b]=states;
+ document.getElementById('compareA').textContent=bpm(a).toFixed(1);document.getElementById('compareB').textContent=bpm(b).toFixed(1);
+ document.getElementById('diff').textContent=Math.abs(bpm(a)-bpm(b)).toFixed(1)+' BPM';
+ document.getElementById('diffNote').textContent=bpm(a)>bpm(b)?'Track A is faster.':bpm(a)<bpm(b)?'Track B is faster.':'Both tracks have the same tempo.';
+ document.getElementById('sharedA').textContent=period(a).toFixed(3)+'s';document.getElementById('sharedB').textContent=period(b).toFixed(3)+'s';
+ document.getElementById('combinedA').setAttribute('d',wave(20,45,640,27,4,period(a)));
+ document.getElementById('combinedB').setAttribute('d',wave(20,145,640,27,4,period(b)));
+}
+
+const audiusKey=document.getElementById('audiusKey');
+const audiusQuery=document.getElementById('audiusQuery');
+const audiusStatus=document.getElementById('audiusStatus');
+const audiusResults=document.getElementById('audiusResults');
+const audiusApi='https://api.audius.co/v1';
+function audiusHeaders(){
+ const key=audiusKey.value.trim();
+ return key?{'x-api-key':key}:{};
+}
+async function audiusGet(path){
+ const response=await fetch(audiusApi+path,{headers:audiusHeaders()});
+ if(!response.ok)throw new Error(response.status===401||response.status===403?'Audius requires a valid API key. Add one above and search again.':`Audius request failed (${response.status}).`);
+ return response.json();
+}
+function safeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function artworkFor(track){
+ const art=track.artwork||{};
+ return art['150x150']||art['480x480']||art['1000x1000']||'';
+}
+function renderAudiusResults(tracks){
+ audiusResults.replaceChildren();
+ if(!tracks.length){audiusStatus.textContent='No tracks found. Try another title or artist.';return;}
+ audiusStatus.textContent=`Found ${tracks.length} tracks. Choose which BeatLab deck should load each one.`;
+ tracks.forEach(track=>{
+  const artist=track.user?.name||track.artist_name||'Unknown artist';
+  const card=document.createElement('div');
+  card.className='metric';
+  card.style.display='grid';card.style.gridTemplateColumns='56px minmax(0,1fr)';card.style.gap='10px';card.style.alignItems='center';
+  const art=artworkFor(track);
+  const img=document.createElement('img');img.width=56;img.height=56;img.alt='';img.style.cssText='width:56px;height:56px;object-fit:cover;border-radius:7px;background:#10141d';
+  if(art)img.src=art;
+  const info=document.createElement('div');info.style.minWidth='0';
+  const title=document.createElement('div');title.style.fontWeight='700';title.textContent=track.title||'Untitled';
+  const by=document.createElement('div');by.className='hint';by.textContent=artist;
+  const actions=document.createElement('div');actions.className='audio-buttons';actions.style.marginTop='7px';
+  const a=document.createElement('button');a.textContent='Load to Track A';
+  const b=document.createElement('button');b.textContent='Load to Track B';
+  a.addEventListener('click',()=>loadAudiusTrack(track,states[0]));
+  b.addEventListener('click',()=>loadAudiusTrack(track,states[1]));
+  actions.append(a,b);
+  info.append(title,by);
+  if(track.permalink){
+   const link=document.createElement('a');link.href='https://audius.co'+track.permalink;link.target='_blank';link.rel='noopener';link.textContent='Open on Audius';link.style.cssText='font-size:11px;color:#60a5fa';
+   info.append(link);
+  }
+  info.append(actions);card.append(img,info);audiusResults.append(card);
+ });
+}
+async function searchAudius(){
+ const q=audiusQuery.value.trim();
+ if(!audiusKey.value.trim()){audiusStatus.textContent='Add your Audius API key above before searching.';return;}
+ if(!q){audiusStatus.textContent='Enter a song title or artist first.';return;}
+ audiusStatus.textContent='Searching Audius…';audiusResults.replaceChildren();
+ try{
+  const data=await audiusGet('/tracks/search?query='+encodeURIComponent(q)+'&limit=12');
+  renderAudiusResults(Array.isArray(data.data)?data.data:[]);
+ }catch(e){audiusStatus.textContent=e.message+' Check the key and try again.';}
+}
+async function loadAudiusTrack(track,s){
+ setStatus(s,'Requesting track stream from Audius…');
+ try{
+  const key=audiusKey.value.trim();
+  if(!key)throw new Error('Add your Audius API key above before loading a track.');
+  const url=audiusApi+'/tracks/'+encodeURIComponent(track.id)+'/stream';
+  const response=await fetch(url,{headers:key?{'x-api-key':key}:{} ,redirect:'follow'});
+  if(!response.ok)throw new Error(response.status===401||response.status===403?'Audius did not authorize this stream. Check your API key or track access.':`Stream request failed (${response.status}).`);
+  const blob=await response.blob();
+  if(!blob.size)throw new Error('Audius returned an empty audio stream.');
+  const artist=track.user?.name||track.artist_name||'Audius';
+  const ext=(blob.type.split('/')[1]||'mpeg').split(';')[0];
+  const file=new File([blob],(track.title||'Audius track')+'.'+ext,{type:blob.type.startsWith('audio/')?blob.type:'audio/mpeg'});
+  field(s,'title').value=track.title||'Audius track';
+  loadFile(s,file);
+  setStatus(s,'Loaded from Audius: '+(track.title||'Untitled')+' · '+artist);
+ }catch(e){setStatus(s,e.message);}
+}
+document.getElementById('audiusSearchButton').addEventListener('click',searchAudius);
+audiusQuery.addEventListener('keydown',e=>{if(e.key==='Enter')searchAudius();});
+
+states.forEach(s=>{
+ field(s,'base').addEventListener('input',e=>{const n=+e.target.value;if(n>=20&&n<=300){s.base=n;renderAll();}});
+ field(s,'key').addEventListener('change',e=>{let ix=notes.indexOf(e.target.value.trim());if(ix<0)ix=0;s.key=ix;renderAll();});
+ field(s,'stretch').addEventListener('input',e=>{s.stretch=+e.target.value;renderAll();});
+ field(s,'transpose').addEventListener('input',e=>{s.transpose=+e.target.value;renderAll();});
+ field(s,'audio').addEventListener('change',e=>loadFile(s,e.target.files[0]));
+  s.el.querySelector('[data-action="analyze"]').addEventListener('click',()=>analyzeTrack(s));
+  s.el.querySelector('[data-action="applyBpm"]').addEventListener('click',()=>{
+   if(!s.detectedBpm)return;
+   s.base=s.detectedBpm;s.stretch=1;field(s,'base').value=s.base;field(s,'stretch').value=1;renderAll();
+   setAnalysisStatus(s,'Detected BPM applied as original tempo');
+  });
+  field(s,'offset').addEventListener('input',e=>{s.beatOffset=+e.target.value/1000;out(s,'offset').textContent=s.beatOffset.toFixed(2)+'s';out(s,'offsetLabel').textContent=e.target.value+' ms';drawWaveform(s);});
+  s.el.querySelector('[data-action="nudgeBack"]').addEventListener('click',()=>adjustOffset(s,-.01));
+  s.el.querySelector('[data-action="nudgeForward"]').addEventListener('click',()=>adjustOffset(s,.01));
+  s.el.querySelector('[data-action="resetOffset"]').addEventListener('click',()=>{s.beatOffset=0;field(s,'offset').value=0;out(s,'offset').textContent='0.00s';out(s,'offsetLabel').textContent='0 ms';drawWaveform(s);});
+
+ field(s,'volume').addEventListener('input',e=>{s.volume=+e.target.value;out(s,'volumeLabel').textContent=Math.round(s.volume*100)+'%';applyAudio(s);});
+ s.el.querySelector('[data-action="play"]').addEventListener('click',()=>play(s));
+ s.el.querySelector('[data-action="stop"]').addEventListener('click',()=>stop(s));
+ s.el.querySelector('[data-action="embed"]').addEventListener('click',()=>{
+  const raw=field(s,'url').value.trim();let id='';
+  try{const u=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw);const host=u.hostname.toLowerCase().replace(/^www\./,'');
+   if(host==='youtu.be')id=u.pathname.split('/').filter(Boolean)[0]||'';
+   else if(['youtube.com','m.youtube.com','music.youtube.com'].includes(host))id=u.searchParams.get('v')||u.pathname.match(/\/(?:embed|shorts|live|v)\/([^/?]+)/)?.[1]||'';
+  }catch(e){}
+  if(!/^[A-Za-z0-9_-]{11}$/.test(id)){alert('Paste a valid YouTube video or Shorts URL.');return;}
+  const f=document.createElement('iframe');f.className='embed';f.title='YouTube video preview';f.loading='lazy';f.referrerPolicy='strict-origin-when-cross-origin';f.allow='accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture;web-share';f.allowFullscreen=true;f.src='https://www.youtube.com/embed/'+encodeURIComponent(id)+'?playsinline=1&rel=0';out(s,'player').replaceChildren(f);
+ });
+});
+document.getElementById('crossfader').addEventListener('input',()=>states.forEach(applyAudio));
+document.getElementById('playBoth').addEventListener('click',()=>Promise.all(states.map(play)));
+document.getElementById('stopBoth').addEventListener('click',()=>states.forEach(stop));
+document.getElementById('reset').addEventListener('click',()=>{
+ states.forEach((s,i)=>{s.base=i?100:120;s.stretch=1;s.transpose=0;s.key=i?9:0;field(s,'base').value=s.base;field(s,'stretch').value=1;field(s,'transpose').value=0;field(s,'key').value=notes[s.key];});
+ document.getElementById('crossfader').value=.5;states.forEach(applyAudio);renderAll();
+});
+
+document.getElementById('syncTempo').addEventListener('click',()=>{
+ const a=states[0],b=states[1],target=a.detectedBpm||bpm(a);
+ if(target>0){b.base=target;b.stretch=1;field(b,'base').value=target;field(b,'stretch').value=1;renderAll();document.getElementById('syncStatus').textContent='Track B tempo matched to Track A ('+target.toFixed(1)+' BPM).';}
+});
+document.getElementById('alignGrids').addEventListener('click',()=>{
+ const a=states[0],b=states[1];
+ if(!a.detectedBpm||!b.detectedBpm){document.getElementById('syncStatus').textContent='Detect BPM on both tracks first.';return;}
+ // Align the displayed first-beat phase offsets. This does not time-stretch or seek already-playing audio.
+ b.beatOffset=a.beatOffset;
+ field(b,'offset').value=Math.round(b.beatOffset*1000);
+ out(b,'offset').textContent=b.beatOffset.toFixed(2)+'s';
+ out(b,'offsetLabel').textContent=Math.round(b.beatOffset*1000)+' ms';
+ drawWaveform(b);
+ document.getElementById('syncStatus').textContent='Grid phase offsets matched. Check the waveform and make any final manual adjustment.';
+});
+
+renderAll();
+})();
+</script></body></html>
+<script>
+(()=>{
+ const modal=document.getElementById('bpmModal');
+ const open=()=>{modal.classList.add('open');refresh();};
+ const close=()=>modal.classList.remove('open');
+ const a=document.querySelector('[data-track="a"]'),b=document.querySelector('[data-track="b"]');
+ const read=(deck,field)=>deck.querySelector(`[data-field="${field}"]`);
+ const bpm=deck=>Number(deck.querySelector('[data-out="bpm"]').textContent)||0;
+ function refresh(){
+  const ba=bpm(a),bb=bpm(b);
+  document.getElementById('songBpmA').textContent=ba.toFixed(1);
+  document.getElementById('songBpmB').textContent=bb.toFixed(1);
+  document.getElementById('bpmOpen').innerHTML=`${Math.round((ba+bb)/2)} <small>BPM ⌃</small>`;
+ }
+ document.getElementById('bpmOpen').addEventListener('click',open);
+ document.getElementById('bpmClose').addEventListener('click',close);
+ modal.addEventListener('click',e=>{if(e.target===modal)close();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+ const speed=document.getElementById('speedAdjust');
+ speed.addEventListener('input',()=>{
+  const v=Number(speed.value);
+  document.getElementById('speedReadout').textContent=(v>0?'+':'')+v.toFixed(1)+'%';
+  const stretch=1/(1+v/100);
+  read(b,'stretch').value=stretch;
+  read(b,'stretch').dispatchEvent(new Event('input',{bubbles:true}));
+  refresh();
+ });
+ document.getElementById('autoBpm').addEventListener('click',async e=>{
+  const btn=e.currentTarget,enabled=btn.dataset.enabled!=='false';
+  btn.dataset.enabled=String(!enabled);btn.classList.toggle('off',enabled);
+  btn.textContent=enabled?'AutoBPM OFF ⓘ':'AutoBPM ON ⓘ';
+  if(!enabled){
+   for(const deck of [a,b]){const analyze=deck.querySelector('[data-action="analyze"]');if(!analyze.disabled)analyze.click();}
+  }
+ });
+ document.getElementById('autoSync').addEventListener('click',e=>{
+  const btn=e.currentTarget,enabled=btn.dataset.enabled!=='false';
+  btn.dataset.enabled=String(!enabled);btn.classList.toggle('off',enabled);
+  btn.textContent=enabled?'AutoSYNC OFF ⓘ':'AutoSYNC ON ⓘ';
+  if(!enabled){document.getElementById('syncTempo').click();document.getElementById('alignGrids').click();refresh();}
+ });
+ // Mirror the analyzed audio waveforms into the long deck-top waveform strips.
+ function drawTop(canvas,deck,color){
+  const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+  ctx.clearRect(0,0,w,h);ctx.fillStyle='#111';ctx.fillRect(0,0,w,h);
+  const source=deck.querySelector('[data-out="waveform"]');
+  if(source && source.width){
+   ctx.globalAlpha=.95;ctx.drawImage(source,0,0,w,h);ctx.globalAlpha=1;
+   ctx.fillStyle=color;ctx.globalAlpha=.18;ctx.fillRect(0,0,w,h);ctx.globalAlpha=1;
+  }else{
+   ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();
+   for(let x=0;x<w;x++){let y=h/2+Math.sin(x*.09)*Math.sin(x*.017)*h*.32;x?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+   ctx.stroke();
+  }
+ }
+ setInterval(()=>{drawTop(document.getElementById('topWaveA'),a,'#ff8618');drawTop(document.getElementById('topWaveB'),b,'#f32655');refresh();},600);
+ document.getElementById('topTitleA').addEventListener('change',e=>a.querySelector('[data-field="title"]').value=e.target.value);
+ document.getElementById('topTitleB').addEventListener('change',e=>b.querySelector('[data-field="title"]').value=e.target.value);
+ [a,b].forEach((deck,i)=>deck.querySelector('[data-field="audio"]').addEventListener('change',e=>{
+  if(e.target.files[0]){
+   const title=e.target.files[0].name.replace(/\.[^.]+$/,'');
+   deck.querySelector('[data-field="title"]').value=title;
+   document.getElementById(i?'topTitleB':'topTitleA').value=title;
+   deck.querySelector('.loadname').textContent=title;
+  }
+ }));
+})();
+</script>
